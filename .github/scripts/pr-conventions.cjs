@@ -1,7 +1,8 @@
 // Pull-request conventions: Conventional Commits title, a linked issue, the
 // PR template's sections in the body, and assignment of the PR author to the
 // PR and the issues it completes.
-// Runs from the default branch under pull_request_target; never executes PR code.
+// Runs from the default branch; never executes PR code. On a PR from a fork the
+// token is read-only, so assigning may fail without failing the check.
 
 const TYPES = ['feat', 'fix', 'docs', 'refactor', 'test', 'chore', 'ci', 'perf', 'build', 'revert', 'art'];
 // Stacked PRs may start with their position: `[2/3] feat(app): ...`.
@@ -66,8 +67,12 @@ async function run({ github, context, core }) {
 
   if (!BOTS.test(author) && pr.state === 'open') {
     if ((pr.assignees || []).length === 0) {
-      await github.rest.issues.addAssignees({ owner, repo, issue_number: pr.number, assignees: [author] });
-      core.info(`Assigned PR #${pr.number} to ${author}.`);
+      try {
+        await github.rest.issues.addAssignees({ owner, repo, issue_number: pr.number, assignees: [author] });
+        core.info(`Assigned PR #${pr.number} to ${author}.`);
+      } catch (error) {
+        core.warning(`Could not assign PR #${pr.number} to ${author}: ${error.message}`);
+      }
     }
     for (const number of refs.closes) {
       const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: number });

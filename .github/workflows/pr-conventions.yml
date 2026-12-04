@@ -1,9 +1,10 @@
 name: PR conventions
 
-# pull_request_target so that fork PRs can be labelled and assigned. The job checks
-# out the default branch only and never runs code from the pull request.
+# GitHub blocks pull_request_target in public repositories. On pull_request, a PR
+# from a fork has a read-only token: its title and text are checked, but it isn't
+# labelled or assigned. The script comes from the default branch.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 permissions:
@@ -26,6 +27,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - name: Label by changed paths
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/labeler@v5
         with:
           sync-labels: false
