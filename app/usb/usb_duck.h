@@ -10,8 +10,8 @@
  * The host OS owns the mouse and consumer collections; the vendor collection
  * gets its own device path that hidapi can open. */
 
-/* Duckwalk's own pid.codes ID, https://pid.codes/1209/D0C4/. Every place
- * that uses it is listed in docs/usb-device.md. */
+/* Requested from pid.codes and still pending. The request, and every place
+ * that uses the ID, are in docs/usb-device.md. */
 #define USB_DUCK_VID 0x1209
 #define USB_DUCK_PID 0xD0C4
 

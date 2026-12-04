@@ -55,6 +55,7 @@ Duckwalk uses `1209:D0C4`, and the pre-releases v0.1-rc1 and v0.1-rc2 ship with 
 | Flipper app | [`app/usb/usb_duck.h`](../app/usb/usb_duck.h) | `USB_DUCK_VID`, `USB_DUCK_PID` |
 | Desktop app, data channel | [`desktop/app/src/usb.rs`](../desktop/app/src/usb.rs) | `VID`, `PID` |
 | Desktop app, input sources | [`desktop/app/src/input/mod.rs`](../desktop/app/src/input/mod.rs), [`desktop/app/src/input/windows.rs`](../desktop/app/src/input/windows.rs) | `DUCKWALK_VID`, `DUCKWALK_PID`, `DUCKWALK_USB` |
+| Desktop app, Linux USB access | [`desktop/app/linux/70-duckwalk.rules`](../desktop/app/linux/70-duckwalk.rules) | `idVendor`, `idProduct` |
 
 ## Licence
 
