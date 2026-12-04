@@ -19,7 +19,7 @@ Duckwalk is software only. It runs on an unmodified [Flipper Zero](https://flipp
 | Device | Flipper Zero, any hardware revision sold by Flipper Devices |
 | Microcontroller | STM32WB55RG (Arm Cortex-M4 application core, Cortex-M0+ radio core) |
 | USB | Full-speed device on the STM32WB55's own USB peripheral, USB-C connector |
-| Schematics | Published by Flipper Devices as PDFs for every board, including the STM32WB55 MCU sheet: [Flipper Zero schematics](https://docs.flipper.net/zero/development/hardware/schematic), [technical specifications](https://docs.flipper.net/zero/development/hardware/tech-specs) |
+| Schematics | Published by Flipper Devices as PDFs, including the STM32WB55 MCU sheet: [Flipper Zero schematics](https://docs.flipper.net/zero/development/hardware/schematic), [technical specifications](https://docs.flipper.net/zero/development/hardware/tech-specs) |
 | Firmware | Official Flipper Zero firmware, [flipperdevices/flipperzero-firmware](https://github.com/flipperdevices/flipperzero-firmware), GPL-3.0 |
 
 Duckwalk is an app (`.fap`) that the firmware loads from the SD card. While it runs over USB, it replaces the Flipper's normal USB device (serial console) with its own; when you leave the app, the firmware's own device comes back.
@@ -55,6 +55,7 @@ Duckwalk uses `1209:D0C4`, and the pre-releases v0.1-rc1 and v0.1-rc2 ship with 
 | Flipper app | [`app/usb/usb_duck.h`](../app/usb/usb_duck.h) | `USB_DUCK_VID`, `USB_DUCK_PID` |
 | Desktop app, data channel | [`desktop/app/src/usb.rs`](../desktop/app/src/usb.rs) | `VID`, `PID` |
 | Desktop app, input sources | [`desktop/app/src/input/mod.rs`](../desktop/app/src/input/mod.rs), [`desktop/app/src/input/windows.rs`](../desktop/app/src/input/windows.rs) | `DUCKWALK_VID`, `DUCKWALK_PID`, `DUCKWALK_USB` |
+| Desktop app, Linux USB access | [`desktop/app/linux/70-duckwalk.rules`](../desktop/app/linux/70-duckwalk.rules) | `idVendor`, `idProduct` |
 
 ## Licence
 
