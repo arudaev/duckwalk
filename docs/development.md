@@ -81,6 +81,8 @@ Every pull request runs:
 | Text hygiene | No invisible characters, no em dashes, no stock phrasing (`scripts/check_text.py`) |
 | PR conventions | Conventional Commits title, a linked issue, labels by path |
 
+`python scripts/gate.py` runs the checks your changes need on your own computer first, so a red run never reaches GitHub. It doesn't cover the release SDK build or the other two systems for the desktop app.
+
 ## Releasing
 
 1. Raise `fap_version` in `app/application.fam` and add the version to `app/docs/changelog.md`. The catalog wants `major.minor`, higher than the last one it has.
