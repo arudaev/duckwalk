@@ -14,6 +14,7 @@ Duckwalk is a Flipper Zero app (C, built with `ufbt`) plus, later, an optional d
 - Write every PR body from [the PR template](.github/PULL_REQUEST_TEMPLATE.md), even with `gh pr create --body-file`, which skips it: `## What and why`, `## Issue`, `## Stack` (stacked PRs only), `## Verification` as a checklist. #149 is the model; don't copy the shape of the latest PR. Add one `type:` label, the `area:` labels, the milestone and the assignee.
 - Agents open pull requests ready for review. Agents never merge, never enable auto-merge, never force-push shared branches and never publish releases or catalog submissions.
 - Official firmware only. Never add region-lock workarounds, radio transmission outside legal bands, or anything that bypasses the Flipper's intentional limits.
+- Before every push, run `python scripts/gate.py` (before the PR exists: with `--title` and `--body <file>`) and put its "Gate passed on <commit>" line in the PR. After pushing, look at the first CI run once. If a check fails or can't start, stop pushing until it's fixed: every failed run sends the maintainer a notification and an email.
 - Before committing prose, run `python scripts/check_text.py` and fix every problem. Write en dashes (–), never em dashes. Do not paste generated marketing language.
 - No AI co-author trailers or "generated with" lines in commits or PRs.
 - Keep secrets, personal data and private research out of this public repository.
@@ -24,4 +25,5 @@ Duckwalk is a Flipper Zero app (C, built with `ufbt`) plus, later, an optional d
 cd app && ufbt               # build dist/duckwalk.fap
 cd app && ufbt launch        # run on a connected Flipper (qFlipper closed)
 python scripts/check_text.py # text hygiene
+python scripts/gate.py       # what CI runs, before every push
 ```
