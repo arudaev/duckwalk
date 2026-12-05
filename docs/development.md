@@ -81,7 +81,7 @@ Every pull request runs:
 | Text hygiene | No invisible characters, no em dashes, no stock phrasing (`scripts/check_text.py`) |
 | PR conventions | Conventional Commits title, a linked issue, labels by path |
 
-`python scripts/gate.py` runs the checks your changes need on your own computer first, so a red run never reaches GitHub. It doesn't cover the release SDK build or the other two systems for the desktop app.
+`python scripts/gate.py` runs the checks your changes need on your own computer first, so a red run never reaches GitHub. At the end it lists what it can't check here: the other SDK channel, the desktop app on the other two systems, the efficiency measurement.
 
 ## Releasing
 

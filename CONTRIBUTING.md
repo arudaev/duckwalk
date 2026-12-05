@@ -33,7 +33,7 @@ ctest --test-dir build/tests --output-on-failure
 
 To see every screen without a Flipper, render them with the [screen simulator](sim/README.md); CI does the same on every pull request.
 
-Before every push, run `python scripts/gate.py`. It runs here what CI runs for the files you changed (the Flipper build, the host tests, the screens, the desktop app, text hygiene and your PR's title and description) and ends with "Gate passed on <commit>". Before the PR exists, give it the title and the description: `python scripts/gate.py --title "fix(app): …" --body pr.md`.
+Before every push, run `python scripts/gate.py`. It runs here what CI runs for the files you changed (the Flipper build, the host tests, the screens, the desktop app, text hygiene and your PR's title and description) and ends with "Gate passed on <commit>". Before the PR exists, give it the title and the description: `python scripts/gate.py --title "fix(app): …" --body pr.md` (`python3` on macOS and Linux). Commit first: it checks what you push.
 
 ## How work flows
 

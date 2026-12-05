@@ -20,6 +20,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,8 +40,11 @@ def run(cmd, cwd=ROOT, **kw):
     return result
 
 
-def output(cmd):
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+def output(cmd, check=True):
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if check and result.returncode != 0:
+        raise Failed(f"`{' '.join(cmd)}` failed: {result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 def need(tool):
@@ -51,7 +55,6 @@ def need(tool):
 def changed_files(base):
     run(["git", "fetch", "-q", "origin", "main"])
     names = output(["git", "diff", "--name-only", f"{base}...HEAD"]).splitlines()
-    names += output(["git", "diff", "--name-only", "HEAD"]).splitlines()  # uncommitted too
     return sorted(set(n for n in names if n))
 
 
@@ -62,7 +65,8 @@ def check_text():
 def check_pr(title, body_file):
     need("node")
     if title is None:
-        pr = output(["gh", "pr", "view", "--json", "title,body,labels,author"])
+        need("gh")
+        pr = output(["gh", "pr", "view", "--json", "title,body,labels,author"], check=False)
         if not pr:
             raise Failed("no pull request for this branch yet: pass --title and --body (a file with the description)")
         data = json.loads(pr)
@@ -71,8 +75,11 @@ def check_pr(title, body_file):
         if body_file is None:
             raise Failed("--title needs --body too")
         pr = {"title": title, "body": Path(body_file).read_text(encoding="utf-8"), "labels": [], "user": {"login": "arudaev"}}
+    # CI runs the default branch's copy of the check, so this does too.
+    copy = Path(tempfile.gettempdir()) / "duckwalk-pr-conventions.cjs"
+    copy.write_text(output(["git", "show", "origin/main:.github/scripts/pr-conventions.cjs"]), encoding="utf-8")
     script = (
-        "const {evaluate}=require('./.github/scripts/pr-conventions.cjs');"
+        f"const {{evaluate}}=require({json.dumps(str(copy))});"
         "const pr=JSON.parse(require('fs').readFileSync(0,'utf8'));"
         "const {problems}=evaluate(pr,'arudaev','duckwalk');"
         "problems.forEach(p=>console.log('  - '+p));process.exit(problems.length?1:0);"
@@ -86,8 +93,8 @@ def check_pr(title, body_file):
 def host_tests():
     need("cmake")
     run(["cmake", "-S", "tests", "-B", "build/gate-tests"])
-    run(["cmake", "--build", "build/gate-tests"])
-    run(["ctest", "--test-dir", "build/gate-tests", "--output-on-failure"])
+    run(["cmake", "--build", "build/gate-tests", "--config", "Debug"])
+    run(["ctest", "--test-dir", "build/gate-tests", "-C", "Debug", "--output-on-failure"])
 
 
 def flipper_build():
@@ -106,11 +113,14 @@ def screens():
     # simulator links is x64 (MinGW); gcc from the same MinGW matches it.
     compiler = ["-DCMAKE_C_COMPILER=gcc"] if sys.platform == "win32" and shutil.which("gcc") else []
     run(["cmake", "-S", "sim", "-B", "build/gate-sim", f"-DU8G2_DIR={u8g2.as_posix()}", *compiler])
-    run(["cmake", "--build", "build/gate-sim"])
+    run(["cmake", "--build", "build/gate-sim", "--config", "Debug"])
     out = ROOT / "build" / "gate-screens"
     out.mkdir(parents=True, exist_ok=True)
-    sim = ROOT / "build" / "gate-sim" / ("duckwalk_sim.exe" if sys.platform == "win32" else "duckwalk_sim")
-    run([str(sim), str(out)])
+    name = "duckwalk_sim.exe" if sys.platform == "win32" else "duckwalk_sim"
+    found = [s for s in (ROOT / "build" / "gate-sim" / name, ROOT / "build" / "gate-sim" / "Debug" / name) if s.exists()]
+    if not found:
+        raise Failed("the simulator built, but its program isn't where the gate looks")
+    run([str(found[0]), str(out)])
 
 
 def desktop():
@@ -119,6 +129,7 @@ def desktop():
     run(["cargo", "fmt", "--check"], cwd=app)
     run(["cargo", "clippy", "--all-targets", "--", "-D", "warnings"], cwd=app)
     run(["cargo", "test"], cwd=app)
+    run(["cargo", "build", "--release"], cwd=app)
 
 
 def main():
@@ -128,14 +139,22 @@ def main():
     p.add_argument("--base", default="origin/main", help="what the branch is compared with (a stacked branch: its parent)")
     args = p.parse_args()
 
-    files = changed_files(args.base)
-    touches = lambda *dirs: any(f.startswith(dirs) for f in files)
+    try:
+        if output(["git", "status", "--porcelain"]):
+            raise Failed("there are uncommitted or untracked files: commit or stash them, so the gate checks what you push")
+        files = changed_files(args.base)
+    except Failed as e:
+        print(f"Gate failed: {e}")
+        return 1
+    # A changed workflow can change any check, so then they all run.
+    everything = any(f.startswith(".github/workflows/") for f in files)
+    touches = lambda *dirs: everything or any(f.startswith(dirs) for f in files)
     checks = [("Text hygiene", check_text), ("PR conventions", lambda: check_pr(args.title, args.body))]
     if touches("app/", "tests/"):
         checks.append(("Host tests", host_tests))
     if touches("app/"):
         checks.append(("Flipper app build", flipper_build))
-    if touches("app/", "sim/"):
+    if touches("app/", "sim/", "tests/"):
         checks.append(("Screens", screens))
     if touches("desktop/"):
         checks.append(("Desktop app: format, lint, tests", desktop))
@@ -151,11 +170,17 @@ def main():
             print(f"  FAILED: {e}")
             failed.append(name)
 
-    if touches(".github/"):
-        print("\nNote: .github/ changed. CI can refuse a workflow before it starts; after pushing,"
-              " check that every check started and passed before pushing again.")
-    if touches("desktop/"):
-        print("\nNote: the desktop app was checked on this system only; CI also builds it on the other two.")
+    not_here = []
+    if touches("app/"):
+        not_here.append("the Flipper build against the other SDK channel (this used the one `ufbt` has installed)")
+    if touches("desktop/", "scripts/efficiency/"):
+        not_here.append("the desktop app on the other two systems, and the efficiency measurement")
+    if everything:
+        not_here.append("whether GitHub starts the changed workflows at all: after pushing, check that every check started")
+    if output(["git", "rev-list", "--count", f"HEAD..{args.base}"], check=False) not in ("", "0"):
+        not_here.append(f"the merge with {args.base}: this branch is behind it, and CI tests the merge")
+    if not_here:
+        print("\nNot covered here, CI still checks:\n" + "\n".join(f"- {n}" for n in not_here))
     if failed:
         print(f"\nGate failed: {', '.join(failed)}. Fix these before pushing.")
         return 1
