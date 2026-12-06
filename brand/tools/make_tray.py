@@ -30,13 +30,59 @@ OUT = ROOT / "desktop" / "app" / "assets" / "harold-tray.png"
 
 CELLS = 26  # frame size in cells
 SCALE = 2  # pixels per cell
-SIZE = CELLS * SCALE
 OX, OY = 1, 2  # where the 24x24 drawing sits: a cell each side to lean, two above to hop
 
 # The sleeping "z", in BEAK orange so it reads on light and dark taskbars,
 # in the empty corner above his bill: canvas cells 21-25 of rows 0-4.
 Z = ["#####", "...#.", "..#..", ".#...", "#####"]
 Z_AT = (21, 0)
+
+# Christmas (#214): the Flipper app's hat (HAT and BOBBLE in app/home.c),
+# pixel for pixel, sitting where it sits there: from six rows above his head
+# to two rows down. The frame grows to make room above him. On for the
+# season's release, then off.
+CHRISTMAS = True
+RED = (0xD8, 0x3A, 0x2E, 255)
+DEEP_RED = (0x8C, 0x1F, 0x18, 255)
+FLIPPER_HAT = [
+    "......#####.........",
+    ".....########.......",
+    "....##..######......",
+    "...#oo#..#######....",
+    "...#oo#..########...",
+    "....##..############",
+    "........#oooooooooo#",
+    "........############",
+]
+HAT_TOP = -6  # the hat's first row, against the top of his head
+
+if CHRISTMAS:
+    # Room for the hat over a two-cell hop: eight rows above him, centred.
+    CELLS, OX, OY = 32, 4, 8
+    Z_AT = (OX + 20, OY - 8)
+SIZE = CELLS * SCALE
+
+
+def hat_cells():
+    """The Flipper's hat in colour. Where the Flipper's is black ('#') it is
+    red inside and a deep red at its edge: that frames the white on a light
+    taskbar and still shows on a dark one, where near-black ink would vanish,
+    and the tip with it. 'o' is white."""
+    rows = [row.ljust(24, ".") for row in FLIPPER_HAT]
+
+    def at(y, x):
+        return rows[y][x] if 0 <= y < len(rows) and 0 <= x < 24 else "."
+
+    cells = {}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "o":
+                cells[(y, x)] = GLINT
+            elif ch == "#":
+                edge = any(at(y + dy, x + dx) != "#" for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                cells[(y, x)] = DEEP_RED if edge else RED
+    return cells
+
 
 NAMES = ["idle", "waddle1", "waddle2", "waddle3", "waddle4", "asleep", "quack", "grey"]
 
@@ -104,6 +150,11 @@ def frame(pixels, dy=0, lean=0, tint=None, z=False) -> Image.Image:
         for x, c in enumerate(row):
             if c[3]:
                 cells[OY + y + dy][OX + x + shift] = tint(c) if tint else c
+    if CHRISTMAS:
+        for (r, c), col in hat_cells().items():
+            y = OY + dy + HAT_TOP + r
+            if 0 <= y < CELLS:
+                cells[y][OX + c + (lean if HAT_TOP + r < h // 2 else 0)] = tint(col) if tint else col
     if z:
         for r, line in enumerate(Z):
             for c, ch in enumerate(line):
