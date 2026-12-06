@@ -22,7 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from make_icon import BEAK, CLEAR, DUCK, GLINT, INK, colours  # noqa: E402
+from make_icon import BEAK, CHRISTMAS, CLEAR, DUCK, GLINT, HAT_TOP, INK, colours, hat_cells  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "brand" / "source"
@@ -30,13 +30,19 @@ OUT = ROOT / "desktop" / "app" / "assets" / "harold-tray.png"
 
 CELLS = 26  # frame size in cells
 SCALE = 2  # pixels per cell
-SIZE = CELLS * SCALE
 OX, OY = 1, 2  # where the 24x24 drawing sits: a cell each side to lean, two above to hop
 
 # The sleeping "z", in BEAK orange so it reads on light and dark taskbars,
 # in the empty corner above his bill: canvas cells 21-25 of rows 0-4.
 Z = ["#####", "...#.", "..#..", ".#...", "#####"]
 Z_AT = (21, 0)
+
+if CHRISTMAS:
+    # Room for the hat over a two-cell hop: eight rows above him, centred.
+    CELLS, OX, OY = 32, 4, 8
+    Z_AT = (OX + 20, OY - 8)
+SIZE = CELLS * SCALE
+
 
 NAMES = ["idle", "waddle1", "waddle2", "waddle3", "waddle4", "asleep", "quack", "grey"]
 
@@ -104,6 +110,11 @@ def frame(pixels, dy=0, lean=0, tint=None, z=False) -> Image.Image:
         for x, c in enumerate(row):
             if c[3]:
                 cells[OY + y + dy][OX + x + shift] = tint(c) if tint else c
+    if CHRISTMAS:
+        for (r, c), col in hat_cells().items():
+            y = OY + dy + HAT_TOP + r
+            if 0 <= y < CELLS:
+                cells[y][OX + c + (lean if HAT_TOP + r < h // 2 else 0)] = tint(col) if tint else col
     if z:
         for r, line in enumerate(Z):
             for c, ch in enumerate(line):

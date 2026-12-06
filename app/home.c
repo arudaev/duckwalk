@@ -36,6 +36,12 @@
 #define MUG_Y      44
 #define PLANT_X    10
 
+/* Christmas: Harold wears a hat and the plant is a tree (#214). On for the
+ * season's release; a later release turns it off again. */
+#ifndef CHRISTMAS
+#define CHRISTMAS 1
+#endif
+
 /* The code on the laptop: rows 3 px apart, scrolling up one pixel at a time. */
 #define CODE_X      (LAPTOP_X + 3)
 #define CODE_TOP    (LAPTOP_Y + 2)
@@ -50,6 +56,7 @@
 #define BLINK_MS   140
 #define STRIDE_MS  150
 #define SWAY_MS    700
+#define TWINKLE_MS 1600
 #define BREATH_MS  1500
 #define ROUTINE_MIN_MS 2500 /* the pause between two routines */
 #define ROUTINE_MAX_MS 5000
@@ -214,6 +221,75 @@ static Frame harold_frame(const Duckwalk* app) {
     return (Frame){blink ? PoseBlink : PoseIdle, false, 0};
 }
 
+#if CHRISTMAS
+/* A small drawing in text: '#' is ink, 'o' is white, '.' leaves the screen
+ * as it is. 'a' and 'b' are baubles that take turns lighting up. Drawn for Harold facing right; `left` mirrors it into his
+ * 24-pixel-wide frame. */
+static bool twinkle;
+
+static void draw_rows(Canvas* canvas, int32_t x, int32_t y, const char* const* rows, size_t n, bool left) {
+    for(size_t r = 0; r < n; r++) {
+        for(int32_t c = 0; rows[r][c]; c++) {
+            char px = rows[r][c];
+            if(px == '.') continue;
+            bool lit = px == 'o' || (px == 'a' && twinkle) || (px == 'b' && !twinkle);
+            canvas_set_color(canvas, lit ? ColorWhite : ColorBlack);
+            canvas_draw_dot(canvas, left ? x + 23 - c : x + c, y + (int32_t)r);
+        }
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+/* Harold's Christmas hat: the fur band sits on his head, the hat falls back
+ * away from his bill, and the bobble hangs behind. */
+static const char* const HAT[] = {
+    "......#####.........",
+    ".....########.......",
+    "........######......",
+    ".........#######....",
+    ".........########...",
+    "........############",
+    "........#oooooooooo#",
+    "........############",
+};
+
+/* The bobble, drawn on its own so it can swing. */
+static const char* const BOBBLE[] = {
+    ".##.",
+    "#oo#",
+    "#oo#",
+    ".##.",
+};
+
+/* `swing` drops the bobble back and down a pixel: in step with his bob, it
+ * swings as he walks and hops. */
+static void draw_hat(Canvas* canvas, int32_t x, int32_t y, bool left, bool swing) {
+    draw_rows(canvas, x, y - 6, HAT, COUNT_OF(HAT), left);
+    int32_t d = swing ? 1 : 0;
+    /* Columns 3 to 6 of the hat; mirrored, columns 17 to 20. */
+    draw_rows(canvas, left ? x + 17 + d : x + 3 - d, y - 4 + d, BOBBLE, COUNT_OF(BOBBLE), false);
+}
+
+/* The tree in the pot: solid tiers with white baubles and a star on top. */
+static const char* const TREE[] = {
+    "....#....",
+    "...###...",
+    "....#....",
+    "....#....",
+    "...###...",
+    "..##a##..",
+    "...###...",
+    "..#####..",
+    ".###b###.",
+    "..##o##..",
+    ".#######.",
+    "#a#####b#",
+    ".###a###.",
+    "#########",
+    "....#....",
+};
+#endif
+
 /* Icons are opaque unless told otherwise: their empty pixels would paint a
  * white square round him over the desk. Transparent, the mask blanks just
  * his shape and the outline goes on top. */
@@ -225,6 +301,11 @@ static void draw_harold(Canvas* canvas, int32_t x, Frame frame) {
     canvas_set_color(canvas, ColorBlack);
     canvas_draw_icon(canvas, x, y, sprites[frame.pose][frame.left]);
     canvas_set_bitmap_mode(canvas, false);
+#if CHRISTMAS
+    /* His head starts a row lower in every pose but the bob. */
+    bool bob = frame.pose == PoseBob;
+    draw_hat(canvas, x, bob ? y : y + 1, frame.left, bob);
+#endif
 }
 
 /* Harold's own sounds, only while he is on screen. */
@@ -506,6 +587,18 @@ static void draw_plant(Canvas* canvas, const Duckwalk* app) {
     uint32_t period = asleep ? SWAY_MS * 3 : hop ? SWAY_MS / 4 : SWAY_MS;
     int32_t s = (furi_get_tick() / ms(period)) % 2;
     int32_t cx = x + 4;
+#if CHRISTMAS
+    /* A little Christmas tree in the pot: three tiers, the top one swaying,
+     * and a star. Upper tiers first, so the lower ones cover their bases. */
+    /* The baubles take turns lighting up, slowly. The top half sways like
+     * the plant's leaves did. */
+    twinkle = (furi_get_tick() / ms(TWINKLE_MS)) % 2;
+    for(size_t r = 0; r < COUNT_OF(TREE); r++) {
+        int32_t lean = r < 7 ? s : 0;
+        draw_rows(canvas, cx - 4 + lean, y - 8 - (int32_t)COUNT_OF(TREE) + (int32_t)r, &TREE[r], 1, false);
+    }
+    return;
+#endif
     /* Three leaves on short stems; the tips move with the sway. */
     canvas_draw_line(canvas, cx, y - 9, cx + s, y - 18);
     canvas_draw_line(canvas, cx + s, y - 18, cx + s + 1, y - 21);
