@@ -11,6 +11,7 @@ grid cell becomes a square block, never smoothed.
 The tray icon's frames come from make_tray.py. Writes:
     desktop/app/assets/duckwalk.ico        16 to 256 px, for the Windows exe
     .claude-plugin/icon.png                the Claude Code plugin's icon, 512 px
+    site/harold.png                        the website's logo and tab icon
 """
 
 from pathlib import Path
@@ -26,6 +27,46 @@ DUCK = (0xFF, 0xD2, 0x3F, 255)
 BEAK = (0xFE, 0x8A, 0x2C, 255)
 GLINT = (0xFD, 0xFC, 0xF8, 255)
 CLEAR = (0, 0, 0, 0)
+
+# Christmas (#214): the Flipper app's hat (HAT and BOBBLE in app/home.c),
+# pixel for pixel, sitting where it sits there: from six rows above the top
+# of his head to two rows down. Worn in the tray (make_tray.py), the app icon
+# and the website's logo. On for the season's release, then off.
+CHRISTMAS = True
+RED = (0xD8, 0x3A, 0x2E, 255)
+DEEP_RED = (0x8C, 0x1F, 0x18, 255)
+FLIPPER_HAT = [
+    "......#####.........",
+    ".....########.......",
+    "....##..######......",
+    "...#oo#..#######....",
+    "...#oo#..########...",
+    "....##..############",
+    "........#oooooooooo#",
+    "........############",
+]
+HAT_TOP = -6  # the hat's first row, against the top of his head
+
+
+def hat_cells():
+    """The Flipper's hat in colour. Where the Flipper's is black ('#') it is
+    red inside and a deep red at its edge: that frames the white on a light
+    taskbar and still shows on a dark one, where near-black ink would vanish,
+    and the tip with it. 'o' is white."""
+    rows = [row.ljust(24, ".") for row in FLIPPER_HAT]
+
+    def at(y, x):
+        return rows[y][x] if 0 <= y < len(rows) and 0 <= x < 24 else "."
+
+    cells = {}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "o":
+                cells[(y, x)] = GLINT
+            elif ch == "#":
+                edge = any(at(y + dy, x + dx) != "#" for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                cells[(y, x)] = DEEP_RED if edge else RED
+    return cells
 
 
 def grid() -> list[list[bool]]:
@@ -94,15 +135,48 @@ def render(pixels: list[list[tuple]], size: int, grey: bool = False) -> Image.Im
     return img
 
 
+def with_hat(pixels: list[list[tuple]]) -> list[list[tuple]]:
+    """Harold with the hat on: six rows on top for it, the hat over his head."""
+    w = len(pixels[0])
+    out = [[CLEAR] * w for _ in range(-HAT_TOP)] + [row[:] for row in pixels]
+    for (r, c), col in hat_cells().items():
+        out[r][c] = col
+    return out
+
+
+def site_logo() -> None:
+    """The website's logo and tab icon: the Flipper sprite in black, and with
+    the hat on, the Flipper's hat in black too (the band and bobble stay
+    open). His head starts a row down in the sprite."""
+    sprite = Image.open(ROOT / "app" / "images" / "harold_idle_24x25.png").convert("RGBA")
+    top = -HAT_TOP - 1 if CHRISTMAS else 0
+    logo = Image.new("RGBA", (sprite.width, sprite.height + top), CLEAR)
+    for y in range(sprite.height):
+        for x in range(sprite.width):
+            if sprite.getpixel((x, y))[0] < 128:
+                logo.putpixel((x, y + top), (0, 0, 0, 255))
+    if CHRISTMAS:
+        for r, row in enumerate(FLIPPER_HAT):
+            for c, ch in enumerate(row):
+                if ch == "#":
+                    logo.putpixel((c, r), (0, 0, 0, 255))
+                elif ch == "o":
+                    logo.putpixel((c, r), CLEAR)
+    logo.save(ROOT / "site" / "harold.png")
+
+
 def main() -> None:
     pixels = colours(grid())
+    icon = with_hat(pixels) if CHRISTMAS else pixels
     OUT.mkdir(parents=True, exist_ok=True)
     sizes = [16, 24, 32, 48, 64, 128, 256]
-    big = render(pixels, 256)
-    big.save(OUT / "duckwalk.ico", sizes=[(s, s) for s in sizes], append_images=[render(pixels, s) for s in sizes])
-    # The Claude Code plugin's icon (.claude-plugin/icon.png): 512 px, square.
+    big = render(icon, 256)
+    big.save(OUT / "duckwalk.ico", sizes=[(s, s) for s in sizes], append_images=[render(icon, s) for s in sizes])
+    # The Claude Code plugin's icon (.claude-plugin/icon.png): 512 px, square,
+    # and no hat: it isn't seasonal.
     render(pixels, 512).save(ROOT / ".claude-plugin" / "icon.png")
-    print(f"wrote {OUT.relative_to(ROOT)}: duckwalk.ico")
+    site_logo()
+    print(f"wrote {OUT.relative_to(ROOT)}: duckwalk.ico, site/harold.png")
 
 
 if __name__ == "__main__":

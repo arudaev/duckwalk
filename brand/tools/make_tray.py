@@ -22,7 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from make_icon import BEAK, CLEAR, DUCK, GLINT, INK, colours  # noqa: E402
+from make_icon import BEAK, CHRISTMAS, CLEAR, DUCK, GLINT, HAT_TOP, INK, colours, hat_cells  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "brand" / "source"
@@ -37,51 +37,11 @@ OX, OY = 1, 2  # where the 24x24 drawing sits: a cell each side to lean, two abo
 Z = ["#####", "...#.", "..#..", ".#...", "#####"]
 Z_AT = (21, 0)
 
-# Christmas (#214): the Flipper app's hat (HAT and BOBBLE in app/home.c),
-# pixel for pixel, sitting where it sits there: from six rows above his head
-# to two rows down. The frame grows to make room above him. On for the
-# season's release, then off.
-CHRISTMAS = True
-RED = (0xD8, 0x3A, 0x2E, 255)
-DEEP_RED = (0x8C, 0x1F, 0x18, 255)
-FLIPPER_HAT = [
-    "......#####.........",
-    ".....########.......",
-    "....##..######......",
-    "...#oo#..#######....",
-    "...#oo#..########...",
-    "....##..############",
-    "........#oooooooooo#",
-    "........############",
-]
-HAT_TOP = -6  # the hat's first row, against the top of his head
-
 if CHRISTMAS:
     # Room for the hat over a two-cell hop: eight rows above him, centred.
     CELLS, OX, OY = 32, 4, 8
     Z_AT = (OX + 20, OY - 8)
 SIZE = CELLS * SCALE
-
-
-def hat_cells():
-    """The Flipper's hat in colour. Where the Flipper's is black ('#') it is
-    red inside and a deep red at its edge: that frames the white on a light
-    taskbar and still shows on a dark one, where near-black ink would vanish,
-    and the tip with it. 'o' is white."""
-    rows = [row.ljust(24, ".") for row in FLIPPER_HAT]
-
-    def at(y, x):
-        return rows[y][x] if 0 <= y < len(rows) and 0 <= x < 24 else "."
-
-    cells = {}
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch == "o":
-                cells[(y, x)] = GLINT
-            elif ch == "#":
-                edge = any(at(y + dy, x + dx) != "#" for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                cells[(y, x)] = DEEP_RED if edge else RED
-    return cells
 
 
 NAMES = ["idle", "waddle1", "waddle2", "waddle3", "waddle4", "asleep", "quack", "grey"]
