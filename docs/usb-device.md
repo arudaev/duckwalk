@@ -6,7 +6,7 @@ What Duckwalk looks like to a computer over USB, which hardware it runs on, and 
 
 ## Hardware
 
-Duckwalk is software only. It runs on an unmodified [Flipper Zero](https://flipperzero.one/) with the official firmware (1.5 or newer), plugged into the computer with a USB-C cable. There is no extra board, no wiring and nothing to solder.
+Duckwalk is software only. It runs on an unmodified [Flipper Zero](https://flipperzero.one/) with the official firmware (1.5.1 or newer), plugged into the computer with a USB-C cable. There is no extra board, no wiring and nothing to solder.
 
 <p align="center">
   <img src="photos/flipper-duckwalk.jpg" width="80%" alt="A Flipper Zero in an orange case showing Duckwalk's home screen: Harold the duck at his desk, with Remote, Link and Settings along the bottom, in front of a laptop">
@@ -48,7 +48,7 @@ The [desktop app](../desktop/app/README.md) has to tell Duckwalk's input apart f
 
 ## Where the IDs are in the source
 
-Duckwalk uses `1209:D0C4`, and the pre-releases v0.1-rc1 and v0.1-rc2 ship with it. The ID is requested from pid.codes and still pending: [the request](https://github.com/pidcodes/pidcodes.github.com/pull/1353) has not been merged yet. Development builds before the request used the test IDs `1209:0001`. If pid.codes gives Duckwalk another ID, or the ID ever changes, change it in all of these at once:
+Duckwalk uses `1209:D0C4`, and every v0.1 pre-release ships with it. The ID is requested from pid.codes and still pending: [the request](https://github.com/pidcodes/pidcodes.github.com/pull/1353) has not been merged yet. Development builds before the request used the test IDs `1209:0001`. If pid.codes gives Duckwalk another ID, or the ID ever changes, change it in all of these at once:
 
 | Part | File | Constant |
 |---|---|---|
