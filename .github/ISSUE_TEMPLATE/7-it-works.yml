@@ -1,0 +1,47 @@
+name: It works
+description: Harold runs on your computer? Tell us which one. It takes half a minute.
+title: "Works on: "
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! So far Duckwalk has only been tested on Windows 11, so every other computer you name helps the next person. This is public, under your GitHub name; leave out computer names and anything else personal. Something doesn't work? Use the [bug report](https://github.com/arudaev/duckwalk/issues/new?template=1-bug.yml) or the [install report](https://github.com/arudaev/duckwalk/issues/new?template=6-install-report.yml).
+  - type: input
+    id: system
+    attributes:
+      label: Computer
+      description: The operating system and its version.
+      placeholder: "macOS 15, Apple silicon"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is Harold connected?
+      options:
+        - USB
+        - Bluetooth
+        - I tried both
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: What do you use?
+      options:
+        - The Flipper app
+        - The Flipper app and the desktop app
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Flipper firmware
+      description: On the Flipper, under Settings > About. Skip it if you don't know.
+      placeholder: "1.5.1 (official)"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything you'd change?
+      description: Optional. What was odd, what's missing, or what you like.
