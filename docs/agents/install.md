@@ -91,7 +91,7 @@ Duckwalk has to work here, on this computer and this Flipper, not only on the ma
 
 ## Phase 6: report
 
-Tell the user: Duckwalk is under **Apps > USB > Duckwalk** on the Flipper (`/ext/apps/USB/duckwalk.fap`; settings in `/ext/apps_data/duckwalk/`); the code folder and the commit you built, or the release and the checksums you checked; and a table of every change you made, each with its undo. Point them to the [user guide](../guide.md).
+Tell the user: Duckwalk is under **Apps > USB > Duckwalk** on the Flipper (`/ext/apps/USB/duckwalk.fap`; settings in `/ext/apps_data/duckwalk/`); the code folder and the commit you built, or the release and the checksums you checked; and a table of every change you made, each with its undo. Point them to the [user guide](../guide.md). If every test passed, also give them this link, once: `https://github.com/arudaev/duckwalk/issues/new?template=7-it-works.yml`. The maintainer would like to know which computers Duckwalk works on; whether to post there, and what, is up to the user. Don't fill it in or post it for them.
 
 ## Phase 7: the desktop app, on its own yes
 

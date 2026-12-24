@@ -26,6 +26,8 @@ The files below are from **v0.1-rc3**, a preview of the first release: the same 
 
 **Check it worked:** Harold sits at his desk and his status line counts down to the next walk. When it reaches zero he moves your pointer a little and back; that's him working. **OK** puts him to sleep, **Back** leaves the app. From now on Duckwalk is on the Flipper under **Apps > USB > Duckwalk**; you don't need the computer to start it. That's all Harold needs. Part 2 is optional, and the [user guide](guide.md) shows what he can do.
 
+**It works? [Tell us on which computer](https://github.com/arudaev/duckwalk/issues/new?template=7-it-works.yml).** It takes half a minute, and it's how we learn where Harold runs: so far we've only tested him on Windows 11.
+
 If a later firmware update makes the Flipper say **Outdated App**, download the newest `duckwalk.fap` from the [releases](https://github.com/arudaev/duckwalk/releases) and copy it again. Once Duckwalk is in the Flipper Apps Catalog, the Flipper mobile app and [Flipper Lab](https://lab.flipper.net/apps) install and update it for you, in the **USB** category.
 
 ### Or build it yourself
