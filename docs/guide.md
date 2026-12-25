@@ -49,7 +49,7 @@ While no computer is connected, Harold waits instead of counting down: his lapto
 |---|---|
 | Mode | Walk (a short random walk), Subtle (one pixel out and back), Wander (the pointer drifts around without stopping), Off |
 | Connection | USB or Bluetooth |
-| Every | 30–60 s, 1–3 min, 2–4 min between walks (Wander doesn't wait) |
+| Every | 15–30 s, 30–60 s, 1–3 min, 2–4 min between walks (Wander doesn't wait) |
 | Walk length | Short, Medium, Long: how far a walk or a wander strays |
 | Resume after | 10 s, 30 s (default), 1 min, 2 min, 5 min: with the desktop app, how long Harold waits after your last own input before he takes the pointer again |
 | Hours | Always, or Mon–Fri 8–18 only |

@@ -20,6 +20,7 @@ typedef enum {
 } Setting;
 
 typedef enum {
+    IntervalOften, /* 15 to 30 s */
     IntervalQuick, /* 30 s to 1 min */
     IntervalNormal, /* 1 to 3 min */
     IntervalRelaxed, /* 2 to 4 min */
