@@ -14,7 +14,7 @@
 
 static const char* const mode_names[] = {"Off", "Subtle", "Walk", "Wander"};
 static const char* const connection_names[] = {"USB", "Bluetooth"};
-static const char* const interval_names[] = {"30-60 s", "1-3 min", "2-4 min"};
+static const char* const interval_names[] = {"15-30 s", "30-60 s", "1-3 min", "2-4 min"};
 static const char* const length_names[] = {"Short", "Medium", "Long"};
 static const char* const hours_names[] = {"Always", "Mon-Fri 8-18"};
 static const char* const switch_names[] = {"Off", "On"};
@@ -115,7 +115,7 @@ void settings_save(const DuckwalkSettings* settings) {
 }
 
 void settings_interval(Interval interval, uint32_t* min_s, uint32_t* max_s) {
-    static const uint16_t bounds[IntervalCount][2] = {{30, 60}, {60, 180}, {120, 240}};
+    static const uint16_t bounds[IntervalCount][2] = {{15, 30}, {30, 60}, {60, 180}, {120, 240}};
     *min_s = bounds[interval][0];
     *max_s = bounds[interval][1];
 }
