@@ -41,6 +41,7 @@ typedef enum {
     DeskReading,
     DeskSpotted, /* "Bug!" */
     DeskQuack, /* he quacks at it */
+    DeskCaught, /* back from the chase: he quacks at the bug itself */
     DeskFixed, /* "Fixed." */
 } DeskPhase;
 
@@ -75,6 +76,12 @@ typedef struct {
     uint32_t desk_until;
     uint32_t bug_at;
     uint8_t bug_row;
+    /* A walk: the bug gets out of the laptop and he goes after it */
+    bool chasing;
+    bool caught; /* he has it cornered, or just fixed it */
+    bool chase_right; /* where the bug is heading */
+    int16_t chase_x, chase_y; /* the bug on the desk */
+    uint32_t chase_at; /* its next step */
     uint32_t step_at; /* the next footstep during a walk */
     bool step_left;
     /* Baby lock: how far Back has got towards leaving */

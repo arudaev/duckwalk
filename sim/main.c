@@ -160,6 +160,28 @@ static void home_walking(void) {
     keep_awake_walk_now(&app.keep_awake);
     run_for(1300);
 }
+/* The bug gets away: off the laptop, Harold after it, then he has it. */
+static void chase(uint32_t ms) {
+    app.home.bug_at = NOW + 600000;
+    keep_awake_replan(&app.keep_awake);
+    app.keep_awake.next_tick = furi_get_tick() + 2000;
+    run_for(ms);
+}
+static void home_chase(void) {
+    chase(2200);
+    expect(app.home.chasing && keep_awake_is_playing(&app.keep_awake), "home-chase: no bug on the run");
+}
+static void home_chase_caught(void) {
+    chase(2000);
+    while(keep_awake_is_playing(&app.keep_awake)) run_for(WALK_STEP_MS);
+    run_for(200);
+    expect(app.home.desk == DeskCaught, "home-chase-caught: he didn't corner the bug");
+}
+static void home_chase_fixed(void) {
+    home_chase_caught();
+    run_for(900);
+    expect(app.home.desk == DeskFixed && app.home.caught, "home-chase-fixed: the bug isn't fixed");
+}
 /* Mid-walk with Harold in front of the laptop: only his shape hides it. */
 static void home_walking_laptop(void) {
     bool over = false;
@@ -324,6 +346,9 @@ static const struct {
     {"home-hop", home_hop},
     {"home-asleep", home_asleep},
     {"home-stopped", home_stopped},
+    {"home-chase", home_chase},
+    {"home-chase-caught", home_chase_caught},
+    {"home-chase-fixed", home_chase_fixed},
     {"home-walking", home_walking},
     {"home-walking-laptop", home_walking_laptop},
     {"home-wandering", home_wandering},
