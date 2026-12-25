@@ -5,8 +5,10 @@
  * types, sips his coffee, looks round, bounces or nods off for a moment.
  * Every so often a bug turns up in the code: he spots it ("Bug!"), turns
  * round and quacks at it, and it's fixed. Asleep, the laptop is closed, he
- * breathes slowly and the z's float. During a walk or a wander he leaves the
- * desk and moves in step with the cursor. A long OK makes him quack.
+ * breathes slowly and the z's float. Just before a walk he spots a bug, it
+ * jumps off the laptop and he goes after it, in step with the cursor; back at
+ * the desk he quacks at it and it's fixed. During a wander he drifts along
+ * with the cursor. A long OK makes him quack.
  *
  * With Sound on Lively he is heard too: the bug hunt, his hops and his
  * footsteps on a walk, but only while you can see him.
@@ -59,6 +61,17 @@
 #define FIXED_MS   1400
 #define BUG_MIN_MS 10000
 #define BUG_MAX_MS 25000
+/* The chase: the bug keeps a little ahead of him on the desk. It knows the
+ * walk a moment before he does, so it turns first and he turns after it. */
+#define CHASE_LEAD_MS 1500 /* he spots it this long before the walk */
+#define CHASE_STEP_MS 20
+#define CHASE_STEP_PX 3 /* as fast as he gets on a walk */
+#define CHASE_JUMP_MS 500 /* it's off the laptop this long before he goes */
+#define CHASE_AHEAD   15 /* steps of the walk it looks ahead */
+#define CHASE_W       5
+#define CHASE_H       4
+#define CHASE_LEAD_PX 3 /* the gap between his bill or tail and the bug */
+#define HAROLD_W      24
 /* Baby lock */
 #define LOCK_HOLD_MS 2000 /* hold Back this long to leave */
 #define LOCK_TAP_MS  600 /* or tap it again within this */
@@ -114,6 +127,7 @@ static uint32_t routine_ms(const HomeAnim* anim) {
 }
 
 static void schedule_bug(HomeAnim* anim) {
+    anim->caught = false;
     anim->desk = DeskReading;
     anim->bug_at = tick_in_ms(random_ms(BUG_MIN_MS, BUG_MAX_MS));
 }
@@ -205,6 +219,9 @@ static Frame harold_frame(const Duckwalk* app) {
     if(tick_before(anim->waddle_until)) return (Frame){stride ? PoseBob : PoseIdle, false, 0};
     /* The bug hunt: he turns round and quacks at you. */
     if(anim->desk == DeskQuack) return (Frame){PoseQuack, true, 0};
+    /* After a chase he quacks at the bug itself. */
+    if(anim->desk == DeskCaught) return (Frame){PoseQuack, anim->chase_x < HOME_X, 0};
+    if(anim->desk == DeskFixed && anim->caught) return (Frame){PoseIdle, anim->chase_x < HOME_X, 0};
     /* You're at the computer: he turns to watch you work. */
     bool blink = tick_before(anim->blink_until);
     /* No computer: he sits facing the laptop and waits. */
@@ -241,6 +258,13 @@ static void footsteps(Duckwalk* app) {
     lively(app, anim->step_left ? SoundStepLeft : SoundStepRight);
     anim->step_at = tick_in_ms(FOOTSTEP_MS);
 }
+
+/* A walk starts within this many milliseconds. */
+static bool walk_is_near(const KeepAwake* ka, uint32_t within) {
+    return ka->mode == KeepAwakeWalk && !ka->paused && (int32_t)(ka->next_tick - furi_get_tick()) <= (int32_t)ms(within);
+}
+
+static void chase_tick(Duckwalk* app);
 
 void home_tick(Duckwalk* app) {
     HomeAnim* anim = &app->home;
@@ -284,6 +308,26 @@ void home_tick(Duckwalk* app) {
         if(anim->routine == RoutineHop) lively(app, SoundHop);
     }
 
+    /* On a walk he's after the bug. Home again he has it cornered: he quacks
+     * at it, right there on the desk, and it's fixed. */
+    bool off_it_goes = anim->desk == DeskSpotted || anim->chasing;
+    if(keep_awake_is_playing(ka) || (off_it_goes && at_desk(app) && !ka->user_active && !waiting(app) && walk_is_near(ka, CHASE_JUMP_MS))) {
+        chase_tick(app);
+        return;
+    }
+    if(anim->chasing) {
+        anim->chasing = false;
+        if(at_desk(app) && !ka->user_active && !waiting(app)) {
+            anim->desk = DeskCaught;
+            anim->caught = true;
+            int32_t side = anim->chase_x > HOME_X ? HOME_X + HAROLD_W + CHASE_LEAD_PX : HOME_X - CHASE_LEAD_PX - CHASE_W;
+            anim->chase_x = side;
+            anim->chase_y = DESK_Y - CHASE_H;
+            anim->desk_until = tick_in_ms(QUACK_MS);
+            lively(app, SoundBugQuack);
+        }
+    }
+
     /* The bug hunt: spot it, quack at it, fix it. */
     if(!at_desk(app) || ka->user_active || waiting(app)) {
         if(anim->desk != DeskReading || !anim->bug_at) schedule_bug(anim);
@@ -291,7 +335,13 @@ void home_tick(Duckwalk* app) {
     }
     switch(anim->desk) {
     case DeskReading:
-        if(!anim->bug_at) {
+        if(walk_is_near(ka, CHASE_LEAD_MS)) {
+            /* This one will get away. */
+            anim->desk = DeskSpotted;
+            anim->bug_row = 2 + furi_hal_random_get() % 3;
+            anim->desk_until = tick_in_ms(CHASE_LEAD_MS * 2);
+            lively(app, SoundBugSpotted);
+        } else if(!anim->bug_at) {
             schedule_bug(anim);
         } else if(tick_reached(anim->bug_at) && anim->routine == RoutineNone) {
             anim->desk = DeskSpotted;
@@ -308,6 +358,7 @@ void home_tick(Duckwalk* app) {
         }
         break;
     case DeskQuack:
+    case DeskCaught:
         if(tick_reached(anim->desk_until)) {
             anim->desk = DeskFixed;
             anim->desk_until = tick_in_ms(FIXED_MS);
@@ -317,6 +368,36 @@ void home_tick(Duckwalk* app) {
     case DeskFixed:
         if(tick_reached(anim->desk_until)) schedule_bug(anim);
         break;
+    }
+}
+
+/* The bug on the desk: off the laptop in a hop, then always just ahead of
+ * Harold. When the walk turns, it slips past behind him and he turns after
+ * it. The cursor's path doesn't know about any of this. */
+static void chase_tick(Duckwalk* app) {
+    HomeAnim* anim = &app->home;
+    const KeepAwake* ka = &app->keep_awake;
+    if(!anim->chasing) {
+        anim->chasing = true;
+        anim->chase_right = false;
+        anim->desk = DeskReading;
+        anim->chase_x = LAPTOP_X + 6;
+        anim->chase_y = LAPTOP_Y + 8;
+        anim->chase_at = furi_get_tick();
+    }
+    int32_t x = harold_x(app);
+    uint16_t next = ka->step + CHASE_AHEAD;
+    int16_t turn = ka->path.points[next < ka->path.count ? next : ka->path.count - 1].x - keep_awake_position(ka).x;
+    if(turn) anim->chase_right = turn > 0;
+    int32_t to = anim->chase_right ? x + HAROLD_W + CHASE_LEAD_PX : x - CHASE_LEAD_PX - CHASE_W;
+    if(to < 0) to = 0;
+    for(uint8_t i = 0; i < 5 && tick_reached(anim->chase_at); i++) {
+        int32_t d = to - anim->chase_x;
+        if(d > CHASE_STEP_PX) d = CHASE_STEP_PX;
+        if(d < -CHASE_STEP_PX) d = -CHASE_STEP_PX;
+        anim->chase_x += d;
+        if(anim->chase_y < DESK_Y - CHASE_H) anim->chase_y++;
+        anim->chase_at += ms(CHASE_STEP_MS);
     }
 }
 
@@ -424,6 +505,12 @@ static void draw_logo(Canvas* canvas, const Stroke* logo, size_t count) {
     }
 }
 
+/* A tick where the bug was. */
+static void draw_tick(Canvas* canvas, int32_t x, int32_t y) {
+    canvas_draw_line(canvas, x, y, x + 1, y + 1);
+    canvas_draw_line(canvas, x + 1, y + 1, x + 4, y - 2);
+}
+
 static void draw_laptop(Canvas* canvas, const Duckwalk* app) {
     const HomeAnim* anim = &app->home;
     if(app->keep_awake.mode == KeepAwakeOff) {
@@ -456,7 +543,7 @@ static void draw_laptop(Canvas* canvas, const Duckwalk* app) {
         int32_t indent = (h >> 3) % 3 * 3;
         int32_t len = 4 + (h >> 6) % (CODE_W - 8);
         if(indent + len > CODE_W) len = CODE_W - indent;
-        bool bug = row == anim->bug_row && anim->desk != DeskReading;
+        bool bug = row == anim->bug_row && anim->desk != DeskReading && !anim->caught;
         /* Room for the bug after the line, inside the screen. */
         if(bug && indent + len > CODE_W - 6) len = CODE_W - 6 - indent;
         canvas_draw_line(canvas, CODE_X + indent, y, CODE_X + indent + len - 1, y);
@@ -464,9 +551,7 @@ static void draw_laptop(Canvas* canvas, const Duckwalk* app) {
         if(bug) {
             int32_t bx = CODE_X + indent + len + 2;
             if(anim->desk == DeskFixed) {
-                /* A tick where the bug was. */
-                canvas_draw_line(canvas, bx, y, bx + 1, y + 1);
-                canvas_draw_line(canvas, bx + 1, y + 1, bx + 4, y - 2);
+                draw_tick(canvas, bx, y);
             } else if(furi_get_tick() / ms(200) % 2 || anim->desk == DeskQuack) {
                 /* The bug: a little blinking beetle. */
                 canvas_draw_box(canvas, bx, y - 1, 3, 3);
@@ -524,6 +609,22 @@ static void draw_zzz(Canvas* canvas, int32_t x) {
         int32_t rise = phase * 9 / ms(Z_CYCLE_MS);
         canvas_draw_str(canvas, x + 25 + rise / 2, HAROLD_Y + 12 - rise, rise > 5 ? "Z" : "z");
     }
+}
+
+/* The bug on the run: the laptop's beetle, a little bigger, with feelers in
+ * front and legs that scurry. White round it, so it shows on the laptop. */
+static void draw_chase(Canvas* canvas, const HomeAnim* anim) {
+    int32_t x = anim->chase_x, y = anim->chase_y;
+    canvas_set_color(canvas, ColorWhite);
+    canvas_draw_box(canvas, x - 1, y - 2, CHASE_W + 2, CHASE_H + 2);
+    canvas_set_color(canvas, ColorBlack);
+    canvas_draw_box(canvas, x + 1, y, 3, 1);
+    canvas_draw_box(canvas, x, y + 1, CHASE_W, 2);
+    canvas_draw_dot(canvas, anim->chase_right ? x + CHASE_W : x - 1, y - 1);
+    canvas_draw_dot(canvas, anim->chase_right ? x + CHASE_W - 1 : x, y);
+    int32_t leg = x / 2 % 2;
+    canvas_draw_dot(canvas, x + leg, y + 3);
+    canvas_draw_dot(canvas, x + 3 + leg, y + 3);
 }
 
 /* A speech bubble to Harold's left. */
@@ -604,6 +705,12 @@ void home_draw(Canvas* canvas, Duckwalk* app) {
     draw_plant(canvas, app);
     draw_mug(canvas, app);
     draw_laptop(canvas, app);
+    if(anim->chasing || anim->desk == DeskCaught) {
+        draw_chase(canvas, anim); /* behind him when they cross */
+    } else if(anim->desk == DeskFixed && anim->caught) {
+        /* Clear of the laptop's foot. */
+        draw_tick(canvas, anim->chase_x, DESK_Y - 5);
+    }
     draw_harold(canvas, x, harold_frame(app));
     /* The desk goes on top: the sprite's blank bottom row would hide it. */
     canvas_draw_line(canvas, 0, DESK_Y, 127, DESK_Y);
@@ -615,7 +722,7 @@ void home_draw(Canvas* canvas, Duckwalk* app) {
         draw_bubble(canvas, x, "Quack!");
     } else if(at_desk(app) && !ka->user_active) {
         if(anim->desk == DeskSpotted) draw_bubble(canvas, x, "Bug!");
-        if(anim->desk == DeskQuack) draw_bubble(canvas, x, "Quack!");
+        if(anim->desk == DeskQuack || anim->desk == DeskCaught) draw_bubble(canvas, x, "Quack!");
         if(anim->desk == DeskFixed) draw_bubble(canvas, x, "Fixed.");
     }
 
@@ -689,9 +796,10 @@ void home_input(Duckwalk* app, const InputEvent* input) {
     }
 }
 
-/* A Subtle nudge just went out: Harold wiggles in his seat. */
+/* A Subtle nudge just went out: Harold wiggles in his seat. After a walk
+ * he has the bug to see to instead. */
 void home_on_move(Duckwalk* app) {
-    if(!keep_awake_is_walking(&app->keep_awake)) {
+    if(!keep_awake_is_walking(&app->keep_awake) && !app->home.chasing) {
         app->home.waddle_until = tick_in_ms(WADDLE_MS);
         lively(app, SoundNudge);
     }

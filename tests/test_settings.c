@@ -80,6 +80,11 @@ int main(void) {
     settings_load(&s);
     CHECK(s.awake_mode == KeepAwakeWalk, "Awake mode: Off must be ignored");
 
+    /* Saved by name: a choice made before 15-30 s was added stays itself. */
+    write_file("Filetype: Duckwalk settings\nVersion: 1\nEvery: 30-60 s\n");
+    settings_load(&s);
+    CHECK(s.values[SettingInterval] == IntervalQuick, "an old 30-60 s loads as something else");
+
     /* Intervals are ordered and sensible. */
     uint32_t lo, hi, last_hi = 0;
     for(Interval i = 0; i < IntervalCount; i++) {
