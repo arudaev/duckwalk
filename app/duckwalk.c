@@ -240,7 +240,7 @@ int32_t duckwalk_app(void* p) {
         home_tick(app);
         preview_tick(app);
         tell_the_pc(app);
-        busy = keep_awake_is_walking(&app->keep_awake) || app->remote.held || link_busy();
+        busy = keep_awake_is_walking(&app->keep_awake) || app->home.chasing || app->remote.held || link_busy();
         furi_mutex_release(app->mutex);
 
         run_pending(app);
