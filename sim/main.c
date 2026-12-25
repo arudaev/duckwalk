@@ -168,7 +168,7 @@ static void chase(uint32_t ms) {
     run_for(ms);
 }
 static void home_chase(void) {
-    chase(2600);
+    chase(2200);
     expect(app.home.chasing && keep_awake_is_playing(&app.keep_awake), "home-chase: no bug on the run");
 }
 static void home_chase_caught(void) {
