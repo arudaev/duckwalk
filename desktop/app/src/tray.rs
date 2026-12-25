@@ -20,7 +20,7 @@ use crate::flipper::HAROLD;
 use crate::login;
 use crate::status::{Connection, STATUS};
 
-/// Harold's tray frames, 32x32 each, left to right (brand/tools/make_tray.py).
+/// Harold's tray frames, square, left to right in one strip (brand/tools/make_tray.py).
 const FRAMES_PNG: &[u8] = include_bytes!("../assets/harold-tray.png");
 const IDLE: usize = 0;
 const WADDLE: usize = 1; // 1 to 4

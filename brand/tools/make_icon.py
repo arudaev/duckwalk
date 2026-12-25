@@ -32,7 +32,7 @@ CLEAR = (0, 0, 0, 0)
 # pixel for pixel, sitting where it sits there: from six rows above the top
 # of his head to two rows down. Worn in the tray (make_tray.py), the app icon
 # and the website's logo. On for the season's release, then off.
-CHRISTMAS = True
+CHRISTMAS = False
 RED = (0xD8, 0x3A, 0x2E, 255)
 DEEP_RED = (0x8C, 0x1F, 0x18, 255)
 FLIPPER_HAT = [
